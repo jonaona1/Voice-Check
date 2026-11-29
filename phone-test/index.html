@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoiceCheck speech test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a lab bench tool, direct and calm, built for testing on a phone in one hand
+   IDEA: a test sheet clipped to a phone: say the phrase, the sheet scores it
+   PICTURE: the big microphone button and the live transcript are the picture
+   COLOUR and TYPE: VoiceCheck deck colours, lime C5F016, blue 1F0FFF, black 111111; Bebas Neue + Inter
+   LAYOUT: one column, three bands: speech to text, text to speech, results log */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111111);--ink:light-dark(#111111,#f3f3f3);--soft:light-dark(#f2f2ee,#1c1c1c);--line:light-dark(#d9d9d2,#333);--lime:#C5F016;--blue:light-dark(#1F0FFF,#7d73ff);--bad:light-dark(#c0261c,#ff7a70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,48px) max(5vw,16px);max-width:820px;margin:0 auto}
+header.band{padding-bottom:8px}
+h1,h2{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0 0 10px;text-wrap:balance}
+h1{font-size:clamp(40px,9vw,52px)}h2{font-size:34px}
+.top{background:var(--lime);color:#111}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{border:1.5px solid #111;border-radius:99px;padding:4px 12px;font-size:14px;font-weight:600;background:#fff;color:#111}
+.chip.no{background:#111;color:var(--lime)}
+.seg{display:flex;gap:8px;margin:10px 0}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+.btn{min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);font-weight:700;cursor:pointer}
+.btn[aria-pressed=true],.btn.main{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.mic:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.phrases{display:flex;flex-wrap:wrap;gap:8px}
+.phrases .btn{font-weight:600;border-width:1.5px}
+.stage{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;background:var(--soft);border-radius:20px;padding:20px;margin:16px 0}
+.mic{width:110px;height:110px;border-radius:50%;border:0;background:var(--blue);color:#fff;font-weight:700;font-size:15px;cursor:pointer;display:grid;place-items:center;gap:2px}
+.mic svg{width:40px;height:40px}
+.mic.on{background:var(--lime);color:#111;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 14px rgba(197,240,22,.25)}}
+@media (prefers-reduced-motion:reduce){.mic.on{animation:none}}
+.say{font-size:14px;opacity:.75;margin:0}
+.target{font-family:"Bebas Neue",Impact,sans-serif;font-size:clamp(28px,6vw,40px);line-height:1.1;margin:0 0 6px}
+.live{font-size:18px;min-height:1.6em;margin:0}
+.status{font-size:14px;margin:8px 0 0}
+.status.err{color:var(--bad);font-weight:600}
+.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 8px}
+.score div{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}
+.score b{display:block;font-family:"Bebas Neue",Impact,sans-serif;font-size:32px;font-weight:400;line-height:1}
+.score span{font-size:13px;opacity:.75}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+select,input,textarea{width:100%;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
+textarea{min-height:90px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+.note{font-size:14px;background:var(--soft);border-left:4px solid var(--blue);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;white-space:nowrap}
+td.n{text-align:right;white-space:nowrap}
+.empty{opacity:.7;font-size:14px}
+hr{border:0;border-top:2px solid var(--ink);margin:0}
+@media(max-width:600px){.stage{grid-template-columns:1fr;justify-items:center;text-align:center}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="top"><header class="band">
+  <h1>VoiceCheck speech test</h1>
+  <p style="margin:0">Tests this phone's built-in speech to text and text to speech, in English and Albanian.</p>
+  <div class="chips" id="chips"></div>
+</header></div>
+
+<section class="band" aria-labelledby="stt-h">
+  <h2 id="stt-h">1. Speech to text</h2>
+  <div class="seg" role="group" aria-label="Recognition language">
+    <button class="btn" id="l-en" aria-pressed="true">English</button>
+    <button class="btn" id="l-sq" aria-pressed="false">Shqip</button>
+  </div>
+  <p class="say">Pick a phrase, tap the microphone, then say it.</p>
+  <div class="phrases" id="phrases"></div>
+  <div class="stage">
+    <button class="mic" id="mic" aria-label="Start listening">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      <span id="mic-t">Listen</span>
+    </button>
+    <div>
+      <p class="say">Say:</p>
+      <p class="target" id="target"></p>
+      <p class="say">Heard:</p>
+      <p class="live" id="live">…</p>
+      <p class="status" id="st" role="status"></p>
+    </div>
+  </div>
+  <div class="score">
+    <div><b id="s-wer">–</b><span>Word error rate</span></div>
+    <div><b id="s-conf">–</b><span>Confidence</span></div>
+    <div><b id="s-del">–</b><span>Delay after you stop</span></div>
+  </div>
+  <label for="own">Or test your own phrase</label>
+  <div class="row" style="margin-top:0;flex-wrap:nowrap"><input id="own" placeholder="Type a phrase, then tap Use"><button class="btn" id="own-b">Use</button></div>
+</section>
+
+<hr>
+
+<section class="band" aria-labelledby="tts-h">
+  <h2 id="tts-h">2. Text to speech</h2>
+  <div class="seg" role="group" aria-label="Voice language">
+    <button class="btn" id="v-en" aria-pressed="true">English</button>
+    <button class="btn" id="v-sq" aria-pressed="false">Shqip</button>
+  </div>
+  <label for="voice">Voice on this phone</label>
+  <select id="voice"></select>
+  <p class="note" id="vnote"></p>
+  <label for="txt">Text to read</label>
+  <textarea id="txt"></textarea>
+  <label for="rate">Speed: <span id="rate-v">1.0</span>×</label>
+  <input id="rate" type="range" min="0.5" max="1.5" step="0.1" value="1" style="padding:0">
+  <div class="row"><button class="btn main" id="speak">Speak</button><button class="btn" id="stop">Stop</button><span id="tts-st" class="status" role="status" style="margin:0"></span></div>
+</section>
+
+<hr>
+
+<section class="band" aria-labelledby="log-h">
+  <h2 id="log-h">3. Results</h2>
+  <p class="say">Every test is saved here on this phone. Copy the table and paste it into a spreadsheet for your slides.</p>
+  <div class="row"><button class="btn main" id="copy">Copy as CSV</button><button class="btn" id="clear">Clear</button><span id="copy-st" class="status" style="margin:0"></span></div>
+  <div class="scroll"><table class="stack" id="log"><thead><tr><th>Time</th><th>Test</th><th>Lang</th><th>Expected</th><th>Result</th><th>WER</th><th>Conf.</th><th>Delay</th></tr></thead><tbody></tbody></table></div>
+  <p class="empty" id="empty">No tests yet.</p>
+  <textarea id="csvbox" aria-label="CSV text" style="display:none;margin-top:10px" readonly></textarea>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PHRASES={
+  en:["check me in","where is the code","repeat that","help me","I am here for the artificial intelligence class"],
+  sq:["më regjistro","ku është kodi","përsërite","ndihmë","jam këtu për orën e inteligjencës artificiale"]
+};
+const TTS_TEXT={
+  en:"Move left. Move closer. Hold still. You are checked in to Introduction to Artificial Intelligence.",
+  sq:"Lëviz majtas. Afrohu pak. Mbaje të palëvizur. Je regjistruar në orën e Inteligjencës Artificiale."
+};
+const LOCALE={en:"en-US",sq:"sq-AL"};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const synth=window.speechSynthesis;
+const ua=navigator.userAgent;
+const os=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?"iOS":/Android/.test(ua)?"Android":/Windows/.test(ua)?"Windows":/Mac/.test(ua)?"Mac":"Other";
+const browser=/SamsungBrowser/.test(ua)?"Samsung Internet":/EdgA|EdgiOS|Edg\//.test(ua)?"Edge":/CriOS/.test(ua)?"Chrome (iOS)":/FxiOS|Firefox/.test(ua)?"Firefox":/Chrome/.test(ua)?"Chrome":/Safari/.test(ua)?"Safari":"Other";
+const device=os+" / "+browser;
+
+let sttLang="en",ttsLang="en",target=PHRASES.en[0],voices=[],rec=null,listening=false;
+let log=[];try{log=JSON.parse(localStorage.getItem("vc-log")||"[]")}catch(e){log=[]}
+const save=()=>{try{localStorage.setItem("vc-log",JSON.stringify(log))}catch(e){}};
+
+function chips(){
+  const sq=voices.some(v=>/^sq/i.test(v.lang));
+  const items=[[device,true],["Speech to text: "+(SR?"available":"not available"),!!SR],["Voices: "+voices.length,voices.length>0],["Albanian voice: "+(sq?"yes":"no"),sq]];
+  $("chips").innerHTML=items.map(([t,ok])=>`<span class="chip${ok?"":" no"}">${esc(t)}</span>`).join("");
+}
+
+function words(s){return s.toLowerCase().normalize("NFC").replace(/[^\p{L}\p{N}\s']/gu," ").trim().split(/\s+/).filter(Boolean)}
+function wer(ref,hyp){
+  const r=words(ref),h=words(hyp);if(!r.length)return null;
+  const d=Array.from({length:r.length+1},(_,i)=>[i,...Array(h.length).fill(0)]);
+  for(let j=1;j<=h.length;j++)d[0][j]=j;
+  for(let i=1;i<=r.length;i++)for(let j=1;j<=h.length;j++)
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(r[i-1]===h[j-1]?0:1));
+  return d[r.length][h.length]/r.length;
+}
+const pct=x=>x==null?"–":Math.round(x*100)+"%";
+const ms=x=>x==null?"–":(x/1000).toFixed(1)+"s";
+
+function setTarget(t){target=t;$("target").textContent=t;renderPhrases()}
+function renderPhrases(){
+  $("phrases").innerHTML=PHRASES[sttLang].map((p,i)=>`<button class="btn" data-i="${i}" aria-pressed="${p===target}">${esc(p)}</button>`).join("");
+}
+function setStt(l){
+  sttLang=l;$("l-en").setAttribute("aria-pressed",l==="en");$("l-sq").setAttribute("aria-pressed",l==="sq");
+  setTarget(PHRASES[l][0]);$("live").textContent="…";status("");
+}
+function status(t,err){const s=$("st");s.textContent=t;s.className="status"+(err?" err":"")}
+
+const ERR={
+  "not-allowed":os==="iOS"?"Microphone blocked. Allow the microphone for this site, and check Settings > Siri: Siri / Dictation must be on.":"Microphone blocked. Allow the microphone for this site in the browser settings.",
+  "service-not-allowed":os==="iOS"?"Speech service refused. On iPhone, use Safari and turn on Dictation (Settings > General > Keyboard).":"Speech service refused by the browser.",
+  "language-not-supported":"This phone's recogniser does not support this language.",
+  "no-speech":"No speech heard. Tap and speak right away.",
+  "network":"Network error. Speech recognition for this language needs internet.",
+  "audio-capture":"No microphone found."
+};
+
+function listen(){
+  if(listening&&rec){rec.stop();return}
+  if(!SR){status(os==="iOS"?"Not available here. On iPhone, open this page in Safari.":"Not available in this browser. Try Chrome.",true);return}
+  rec=new SR();rec.lang=LOCALE[sttLang];rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+  let finalTxt="",conf=null,tEnd=null,tFinal=null,errCode=null;const t0=performance.now();
+  rec.onstart=()=>{listening=true;$("mic").classList.add("on");$("mic-t").textContent="Stop";$("mic").setAttribute("aria-label","Stop listening");status("Listening in "+(sttLang==="en"?"English":"Albanian")+"…");$("live").textContent="…"};
+  rec.onspeechend=()=>{tEnd=performance.now()};
+  rec.onresult=e=>{
+    let txt="";for(let i=0;i<e.results.length;i++){txt+=e.results[i][0].transcript;if(e.results[i].isFinal){conf=e.results[i][0].confidence;tFinal=performance.now()}}
+    finalTxt=txt;$("live").textContent=txt||"…";
+  };
+  rec.onerror=e=>{errCode=e.error;if(e.error!=="aborted")status(ERR[e.error]||("Error: "+e.error),true)};
+  rec.onend=()=>{
+    listening=false;$("mic").classList.remove("on");$("mic-t").textContent="Listen";$("mic").setAttribute("aria-label","Start listening");
+    if(!finalTxt){if(!errCode)status("Nothing recognised. Try again.",true);if(errCode&&errCode!=="aborted"&&errCode!=="no-speech")addLog({kind:"STT",lang:sttLang,exp:target,res:"ERROR: "+errCode});return}
+    const tf=tFinal||performance.now();
+    const delay=tEnd?Math.max(0,tf-tEnd):null;
+    const w=wer(target,finalTxt);const c=(conf&&conf>0)?conf:null;
+    $("s-wer").textContent=pct(w);$("s-conf").textContent=c==null?"n/a":pct(c);$("s-del").textContent=ms(delay);
+    status(w===0?"Perfect match.":"Done. "+Math.round(w*100)+"% of words wrong.");
+    addLog({kind:"STT",lang:sttLang,exp:target,res:finalTxt,wer:w,conf:c,delay,total:tf-t0});
+  };
+  try{rec.start()}catch(e){status("Could not start: "+e.message,true)}
+}
+
+function loadVoices(){
+  voices=synth?synth.getVoices():[];chips();renderVoices();
+}
+function renderVoices(){
+  const list=voices.filter(v=>v.lang.toLowerCase().startsWith(ttsLang));
+  const sel=$("voice");
+  sel.innerHTML=list.length?list.map((v,i)=>`<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})${v.localService?"":" · online"}</option>`).join(""):`<option value="">No ${ttsLang==="en"?"English":"Albanian"} voice on this phone</option>`;
+  const n=$("vnote");
+  if(!synth)n.textContent="This browser has no text to speech.";
+  else if(!voices.length)n.textContent="No voices loaded yet. Tap Speak once, then come back to this list.";
+  else if(!list.length)n.textContent=ttsLang==="sq"?"This phone has no Albanian voice. Speak will try anyway: listen for whether it stays silent or reads Albanian with an English accent, and write that down. That is a real finding for your project.":"No English voice found.";
+  else n.textContent=list.length+" voice(s). Voices marked online need internet; the rest run on the phone.";
+}
+function setTts(l){ttsLang=l;$("v-en").setAttribute("aria-pressed",l==="en");$("v-sq").setAttribute("aria-pressed",l==="sq");$("txt").value=TTS_TEXT[l];renderVoices()}
+
+function speak(){
+  if(!synth){$("tts-st").textContent="No text to speech here.";return}
+  synth.cancel();
+  const u=new SpeechSynthesisUtterance($("txt").value);
+  u.lang=LOCALE[ttsLang];u.rate=+$("rate").value;
+  const v=voices.find(x=>x.name===$("voice").value);if(v)u.voice=v;
+  const t0=performance.now();let started=null;
+  u.onstart=()=>{started=performance.now()-t0;$("tts-st").textContent="Speaking (started in "+ms(started)+")"};
+  u.onend=()=>{$("tts-st").textContent="Done.";addLog({kind:"TTS",lang:ttsLang,exp:$("txt").value.slice(0,60),res:v?v.name:"default voice",delay:started})};
+  u.onerror=e=>{$("tts-st").textContent="Error: "+e.error;addLog({kind:"TTS",lang:ttsLang,exp:$("txt").value.slice(0,60),res:"ERROR: "+e.error})};
+  synth.speak(u);
+  if(!voices.length)setTimeout(loadVoices,300);
+}
+
+function addLog(r){
+  r.time=new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});r.device=device;
+  log.unshift(r);save();renderLog();
+}
+function renderLog(){
+  $("empty").style.display=log.length?"none":"block";
+  $("log").tBodies[0].innerHTML=log.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.kind)}</td><td>${esc(r.lang)}</td><td>${esc(r.exp)}</td><td>${esc(r.res)}</td><td class="n">${r.wer==null?"":pct(r.wer)}</td><td class="n">${r.conf==null?"":pct(r.conf)}</td><td class="n">${r.delay==null?"":ms(r.delay)}</td></tr>`).join("");
+}
+function csv(){
+  const q=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
+  const head=["time","device","test","language","expected","result","wer","confidence","delay_s"];
+  return [head.join(",")].concat(log.slice().reverse().map(r=>[r.time,r.device,r.kind,r.lang,r.exp,r.res,r.wer==null?"":r.wer.toFixed(2),r.conf==null?"":r.conf.toFixed(2),r.delay==null?"":(r.delay/1000).toFixed(2)].map(q).join(","))).join("\n");
+}
+
+$("l-en").onclick=()=>setStt("en");$("l-sq").onclick=()=>setStt("sq");
+$("v-en").onclick=()=>setTts("en");$("v-sq").onclick=()=>setTts("sq");
+$("phrases").onclick=e=>{const b=e.target.closest("button");if(b)setTarget(PHRASES[sttLang][+b.dataset.i])};
+$("own-b").onclick=()=>{const t=$("own").value.trim();if(t){$("target").textContent=t;target=t;renderPhrases()}};
+$("mic").onclick=listen;
+$("speak").onclick=speak;$("stop").onclick=()=>synth&&synth.cancel();
+$("rate").oninput=e=>$("rate-v").textContent=(+e.target.value).toFixed(1);
+$("copy").onclick=async()=>{
+  const text=csv();
+  try{await navigator.clipboard.writeText(text);$("copy-st").textContent="Copied."}
+  catch(e){const b=$("csvbox");b.style.display="block";b.value=text;b.select();$("copy-st").textContent="Select all and copy the text below."}
+};
+$("clear").onclick=()=>{if($("clear").dataset.sure){log=[];save();renderLog();$("clear").textContent="Clear";delete $("clear").dataset.sure}else{$("clear").dataset.sure="1";$("clear").textContent="Tap again to clear"}};
+
+if(synth){synth.onvoiceschanged=loadVoices;setTimeout(loadVoices,500)}
+setStt("en");setTts("en");loadVoices();renderLog();
+}
+</script>
+</body>
+</html>
