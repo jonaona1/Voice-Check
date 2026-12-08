@@ -65,6 +65,9 @@ hr{border:0;border-top:2px solid var(--ink);margin:0}
   </div>
   <p class="status" id="st" role="status"></p>
 
+  <label for="voice" class="lbl" style="display:block;margin-top:18px">Voice</label>
+  <div class="row" style="margin-top:4px;flex-wrap:nowrap"><select id="voice" style="width:100%;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font:inherit;color:inherit"></select><button class="btn" id="try">Try</button></div>
+
   <label for="typed" class="lbl" style="display:block;margin-top:18px">No microphone? Type a phrase to test it</label>
   <div class="row" style="margin-top:4px;flex-wrap:nowrap"><input id="typed" placeholder="e.g. don't register me"><button class="btn" id="typed-b">Test</button></div>
 </main>
@@ -102,10 +105,22 @@ let rec=null,listening=false;
 let log=[];try{log=JSON.parse(localStorage.getItem("vc-cmd-log")||"[]")}catch(e){log=[]}
 const save=()=>{try{localStorage.setItem("vc-cmd-log",JSON.stringify(log))}catch(e){}};
 
+// Voices: better ones first (Premium/Enhanced on iPhone, Google/Natural on Android)
+let voices=[];
+const quality=v=>/premium/i.test(v.name)?3:/enhanced|natural|neural/i.test(v.name)?2:/google/i.test(v.name)?1:0;
+function loadVoices(){
+  if(!synth)return;
+  voices=synth.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>quality(b)-quality(a));
+  let saved="";try{saved=localStorage.getItem("vc-voice")||""}catch(e){}
+  const sel=$("voice");
+  sel.innerHTML=voices.length?voices.map(v=>`<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join(""):"<option value=''>Phone default voice</option>";
+  if(saved&&voices.some(v=>v.name===saved))sel.value=saved;
+}
 function speak(text){
   if(!synth)return;
   synth.cancel();
-  const u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.rate=1;
+  const u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.rate=0.95;
+  const v=voices.find(x=>x.name===$("voice").value);if(v){u.voice=v;u.lang=v.lang}
   synth.speak(u);
 }
 function status(t,err){const s=$("st");s.textContent=t;s.className="status"+(err?" err":"")}
@@ -170,6 +185,10 @@ $("copy").onclick=async()=>{
   catch(e){const b=$("csvbox");b.style.display="block";b.value=text;b.select();$("copy-st").textContent="Select all and copy the text below."}
 };
 $("clear").onclick=()=>{if($("clear").dataset.sure){log=[];save();renderLog();$("clear").textContent="Clear";delete $("clear").dataset.sure}else{$("clear").dataset.sure="1";$("clear").textContent="Tap again to clear"}};
+$("voice").onchange=()=>{try{localStorage.setItem("vc-voice",$("voice").value)}catch(e){}};
+$("try").onclick=()=>speak("Hello. This is VoiceCheck. Say register, repeat, cancel, or help.");
+if(synth){synth.onvoiceschanged=loadVoices;setTimeout(loadVoices,300)}
+loadVoices();
 renderLog();
 }
 </script>
