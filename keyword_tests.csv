@@ -1,0 +1,35 @@
+text,expected,group
+register,Register,easy keyword
+register me,Register,easy keyword
+please register my attendance,Register,easy keyword
+repeat that,Repeat,easy keyword
+can you repeat,Repeat,easy keyword
+cancel,Cancel,easy keyword
+cancel this,Cancel,easy keyword
+help,Help,easy keyword
+can you help me,Help,easy keyword
+registered,Register,mishearing
+registration please,Register,mishearing
+repeats,Repeat,mishearing
+cancell that,Cancel,mishearing
+cancel thsi,Cancel,mishearing
+helps,Help,mishearing
+how do i register,Help,question
+how do i cancel,Help,question
+what does repeat do,Help,question
+dont register,Cancel,negation
+do not register me,Cancel,negation
+i dont want to register,Cancel,negation
+dont cancel,Unknown,negation
+do not cancel it,Unknown,negation
+i dont need help,Unknown,negation
+dont repeat,Unknown,negation
+help me repeat,Unknown,two keywords
+register and then cancel,Unknown,two keywords
+say that one more time,Repeat,no keyword
+i am here for the ai class,Register,no keyword
+check me in,Register,no keyword
+stop,Cancel,no keyword
+wait go back,Cancel,no keyword
+what can i say,Help,no keyword
+i did not hear you,Repeat,no keyword

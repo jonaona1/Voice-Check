@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoiceCheck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VoiceCheck voice commands, English MVP.
+   One huge button: a blind student can tap anywhere in the middle of the screen.
+   Colours and type from the VoiceCheck deck: lime C5F016, blue 1F0FFF, black 111111; Bebas Neue + Inter */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111111);--ink:light-dark(#111111,#f3f3f3);--soft:light-dark(#f2f2ee,#1c1c1c);--line:light-dark(#d9d9d2,#333);--lime:#C5F016;--blue:light-dark(#1F0FFF,#7d73ff);--bad:light-dark(#c0261c,#ff7a70)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+.band{padding:clamp(18px,4vw,40px) max(5vw,16px);max-width:720px;margin:0 auto}
+h1,h2{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0 0 8px}
+h1{font-size:clamp(40px,10vw,56px)}h2{font-size:30px}
+.top{background:var(--lime);color:#111}
+.top p{margin:0}
+.mic{width:100%;min-height:42vh;border:0;border-radius:28px;background:var(--blue);color:#fff;cursor:pointer;display:grid;place-items:center;align-content:center;gap:8px;font:700 22px Inter,system-ui,sans-serif;margin:16px 0}
+.mic svg{width:72px;height:72px}
+.mic.on{background:var(--lime);color:#111;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 14px rgba(197,240,22,.25)}}
+@media (prefers-reduced-motion:reduce){.mic.on{animation:none}}
+.mic:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.out{background:var(--soft);border-radius:20px;padding:16px 18px}
+.out p{margin:0}
+.lbl{font-size:13px;opacity:.75}
+.heard{font-size:20px;min-height:1.5em}
+.cmd{font-family:"Bebas Neue",Impact,sans-serif;font-size:48px;line-height:1}
+.cmd.Unknown,.cmd.None{color:var(--bad)}
+.why{font-size:14px;opacity:.8}
+.reply{font-size:17px;margin-top:6px !important}
+.status{font-size:14px;margin:8px 0 0}.status.err{color:var(--bad);font-weight:600}
+button,input{font:inherit;font-size:16px;color:inherit}
+.btn{min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);font-weight:700;cursor:pointer}
+.btn.main{background:var(--blue);border-color:var(--blue);color:#fff}
+input{width:100%;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:10px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.empty{opacity:.7;font-size:14px}
+hr{border:0;border-top:2px solid var(--ink);margin:0}
+</style>
+</head>
+<body>
+<div class="top"><header class="band">
+  <h1>VoiceCheck</h1>
+  <p>Tap the big button and say <b>register</b>, <b>repeat</b>, <b>cancel</b> or <b>help</b>.</p>
+</header></div>
+
+<main class="band">
+  <button class="mic" id="mic" aria-label="Tap and say a command">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+    <span id="mic-t">Tap and speak</span>
+  </button>
+
+  <div class="out" aria-live="polite">
+    <p class="lbl">Heard</p><p class="heard" id="heard">…</p>
+    <p class="lbl" style="margin-top:10px">Command</p><p class="cmd" id="cmd">–</p>
+    <p class="why" id="why"></p>
+    <p class="reply" id="reply"></p>
+  </div>
+  <p class="status" id="st" role="status"></p>
+
+  <label for="typed" class="lbl" style="display:block;margin-top:18px">No microphone? Type a phrase to test it</label>
+  <div class="row" style="margin-top:4px;flex-wrap:nowrap"><input id="typed" placeholder="e.g. don't register me"><button class="btn" id="typed-b">Test</button></div>
+</main>
+
+<hr>
+
+<section class="band" aria-labelledby="log-h">
+  <h2 id="log-h">Test log</h2>
+  <p class="lbl" style="margin:0">Saved on this phone. Copy it into a spreadsheet for your slides.</p>
+  <div class="row"><button class="btn main" id="copy">Copy as CSV</button><button class="btn" id="clear">Clear</button><span id="copy-st" class="status" style="margin:0"></span></div>
+  <div class="scroll"><table id="log"><thead><tr><th>Time</th><th>Input</th><th>Heard</th><th>Command</th><th>How</th></tr></thead><tbody></tbody></table></div>
+  <p class="empty" id="empty">No tests yet.</p>
+  <textarea id="csvbox" aria-label="CSV text" style="display:none;width:100%;min-height:90px;margin-top:10px" readonly></textarea>
+</section>
+
+<script src="keywords.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const synth=window.speechSynthesis;
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
+
+// What the app says back for each command
+const REPLIES={
+  Register:"Okay. Let's check you in. Point your camera at the attendance code on the board.",
+  Cancel:"Cancelled. Nothing was saved.",
+  Help:"You can say: register, to check in. Repeat, to hear the last message again. Cancel, to stop. Or help.",
+  Unknown:"Sorry, that was not clear. Please say just one command: register, repeat, cancel, or help.",
+  None:"I did not hear a command. Say register, repeat, cancel, or help."
+};
+let lastMessage="Welcome to VoiceCheck. "+REPLIES.Help;
+let rec=null,listening=false;
+let log=[];try{log=JSON.parse(localStorage.getItem("vc-cmd-log")||"[]")}catch(e){log=[]}
+const save=()=>{try{localStorage.setItem("vc-cmd-log",JSON.stringify(log))}catch(e){}};
+
+function speak(text){
+  if(!synth)return;
+  synth.cancel();
+  const u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.rate=1;
+  synth.speak(u);
+}
+function status(t,err){const s=$("st");s.textContent=t;s.className="status"+(err?" err":"")}
+
+function handle(text,input){
+  const r=VCKeywords.spotKeywords(text);
+  const command=r.command||"None";
+  let reply;
+  if(command==="Repeat")reply=lastMessage;               // say the last message again
+  else{reply=REPLIES[command];lastMessage=reply}
+  $("heard").textContent=text||"…";
+  $("cmd").textContent=command==="None"?"No command":command;
+  $("cmd").className="cmd "+command;
+  $("why").textContent=r.why;
+  $("reply").textContent="Says: "+reply;
+  speak(reply);
+  log.unshift({time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),input,heard:text,command,why:r.why});
+  save();renderLog();
+}
+
+const ERR={
+  "not-allowed":isIOS?"Microphone blocked. Allow the microphone, and turn on Siri in Settings.":"Microphone blocked. Allow the microphone for this site.",
+  "service-not-allowed":isIOS?"Speech service refused. Use Safari and turn on Siri and Dictation in Settings.":"Speech service refused by the browser.",
+  "no-speech":"No speech heard. Tap and speak right away.",
+  "network":"Network error. Speech recognition needs internet.",
+  "audio-capture":"No microphone found."
+};
+
+function listen(){
+  if(listening&&rec){rec.stop();return}
+  // unlock speech output on iPhone: it must start inside a tap
+  if(synth){const u=new SpeechSynthesisUtterance(" ");u.volume=0;synth.speak(u)}
+  if(!SR){status("Speech recognition is not available in this browser. Use Safari on iPhone or Chrome on Android, or type below.",true);return}
+  rec=new SR();rec.lang="en-US";rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+  let text="",err=null;
+  rec.onstart=()=>{listening=true;$("mic").classList.add("on");$("mic-t").textContent="Listening… tap to stop";status("")};
+  rec.onresult=e=>{text="";for(let i=0;i<e.results.length;i++)text+=e.results[i][0].transcript;$("heard").textContent=text||"…"};
+  rec.onerror=e=>{err=e.error;if(e.error!=="aborted")status(ERR[e.error]||("Error: "+e.error),true)};
+  rec.onend=()=>{
+    listening=false;$("mic").classList.remove("on");$("mic-t").textContent="Tap and speak";
+    if(text)handle(text.trim(),"voice");
+    else if(!err){status("Nothing heard. Try again.",true);speak(REPLIES.None)}
+  };
+  try{rec.start()}catch(e){status("Could not start: "+e.message,true)}
+}
+
+function renderLog(){
+  $("empty").style.display=log.length?"none":"block";
+  $("log").tBodies[0].innerHTML=log.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.input)}</td><td>${esc(r.heard)}</td><td>${esc(r.command)}</td><td>${esc(r.why)}</td></tr>`).join("");
+}
+function csv(){
+  const q=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
+  return ["time,input,heard,command,how"].concat(log.slice().reverse().map(r=>[r.time,r.input,r.heard,r.command,r.why].map(q).join(","))).join("\n");
+}
+
+$("mic").onclick=listen;
+$("typed-b").onclick=()=>{const t=$("typed").value.trim();if(t)handle(t,"typed")};
+$("typed").onkeydown=e=>{if(e.key==="Enter")$("typed-b").click()};
+$("copy").onclick=async()=>{
+  const text=csv();
+  try{await navigator.clipboard.writeText(text);$("copy-st").textContent="Copied."}
+  catch(e){const b=$("csvbox");b.style.display="block";b.value=text;b.select();$("copy-st").textContent="Select all and copy the text below."}
+};
+$("clear").onclick=()=>{if($("clear").dataset.sure){log=[];save();renderLog();$("clear").textContent="Clear";delete $("clear").dataset.sure}else{$("clear").dataset.sure="1";$("clear").textContent="Tap again to clear"}};
+renderLog();
+}
+</script>
+</body>
+</html>
