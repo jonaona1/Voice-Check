@@ -7,23 +7,25 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* VoiceCheck voice commands, English MVP.
+/* VoiceCheck, English MVP with a FAKE attendance system (fake students, fake schedule).
    One huge button: a blind student can tap anywhere in the middle of the screen.
    Colours and type from the VoiceCheck deck: lime C5F016, blue 1F0FFF, black 111111; Bebas Neue + Inter */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111111);--ink:light-dark(#111111,#f3f3f3);--soft:light-dark(#f2f2ee,#1c1c1c);--line:light-dark(#d9d9d2,#333);--lime:#C5F016;--blue:light-dark(#1F0FFF,#7d73ff);--bad:light-dark(#c0261c,#ff7a70)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111111);--ink:light-dark(#111111,#f3f3f3);--soft:light-dark(#f2f2ee,#1c1c1c);--line:light-dark(#d9d9d2,#333);--lime:#C5F016;--blue:light-dark(#1F0FFF,#7d73ff);--bad:light-dark(#c0261c,#ff7a70);--good:light-dark(#1d7a2e,#7fdc8f)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+[hidden]{display:none !important}
 .band{padding:clamp(18px,4vw,40px) max(5vw,16px);max-width:720px;margin:0 auto}
 h1,h2{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0 0 8px}
 h1{font-size:clamp(40px,10vw,56px)}h2{font-size:30px}
 .top{background:var(--lime);color:#111}
 .top p{margin:0}
-.mic{width:100%;min-height:42vh;border:0;border-radius:28px;background:var(--blue);color:#fff;cursor:pointer;display:grid;place-items:center;align-content:center;gap:8px;font:700 22px Inter,system-ui,sans-serif;margin:16px 0}
+.toprow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.mic{width:100%;min-height:38vh;border:0;border-radius:28px;background:var(--blue);color:#fff;cursor:pointer;display:grid;place-items:center;align-content:center;gap:8px;font:700 22px Inter,system-ui,sans-serif;margin:16px 0}
 .mic svg{width:72px;height:72px}
 .mic.on{background:var(--lime);color:#111;animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 14px rgba(197,240,22,.25)}}
 @media (prefers-reduced-motion:reduce){.mic.on{animation:none}}
-.mic:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.mic:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 .out{background:var(--soft);border-radius:20px;padding:16px 18px}
 .out p{margin:0}
 .lbl{font-size:13px;opacity:.75}
@@ -33,88 +35,152 @@ h1{font-size:clamp(40px,10vw,56px)}h2{font-size:30px}
 .why{font-size:14px;opacity:.8}
 .reply{font-size:17px;margin-top:6px !important}
 .status{font-size:14px;margin:8px 0 0}.status.err{color:var(--bad);font-weight:600}
-button,input{font:inherit;font-size:16px;color:inherit}
+button,input,select{font:inherit;font-size:16px;color:inherit}
 .btn{min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);font-weight:700;cursor:pointer}
+.top .btn{border-color:#111;background:#fff;color:#111}
 .btn.main{background:var(--blue);border-color:var(--blue);color:#fff}
-input{width:100%;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
+.btn[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+input,select{width:100%;min-height:48px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
+label.f{display:block;font-weight:600;margin:14px 0 4px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.clock{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--soft);border-radius:14px;padding:10px 14px;margin-top:6px}
+.clock b{font-size:18px}
+.classes{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
+.classes li{border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:4px 12px;align-items:start}
+.classes .t{font-weight:700}
+.classes .n{font-weight:600}
+.classes .r{font-size:14px;opacity:.8;grid-column:2}
+.tag{font-size:13px;font-weight:700;border-radius:99px;padding:2px 10px;white-space:nowrap;border:1.5px solid currentColor}
+.tag.Present{color:var(--good)}.tag.Absent{color:var(--bad)}.tag.Open{background:var(--lime);color:#111;border-color:#111}.tag.Upcoming{opacity:.7}
+.bars{display:grid;gap:10px;margin-top:10px}
+.bar .lab{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.bar .track{height:10px;border-radius:99px;background:var(--soft);overflow:hidden;margin-top:3px}
+.bar .fill{height:100%;background:var(--blue);border-radius:99px}
+.bar.low .fill{background:var(--bad)}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px;margin-top:10px}
 th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .empty{opacity:.7;font-size:14px}
+.note{font-size:14px;background:var(--soft);border-left:4px solid var(--blue);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0}
 hr{border:0;border-top:2px solid var(--ink);margin:0}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 </style>
 </head>
 <body>
-<div class="top"><header class="band">
-  <h1>VoiceCheck</h1>
-  <p>Tap the big button and say <b>register</b>, <b>repeat</b>, <b>cancel</b> or <b>help</b>.</p>
-</header></div>
 
-<main class="band">
-  <button class="mic" id="mic" aria-label="Tap and say a command">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-    <span id="mic-t">Tap and speak</span>
-  </button>
+<!-- ============ LOGIN ============ -->
+<div id="login-screen">
+  <div class="top"><header class="band">
+    <h1>VoiceCheck</h1>
+    <p>Voice attendance for SEEU students. Log in once, then check in by saying <b>register</b>.</p>
+  </header></div>
+  <main class="band">
+    <form id="login-form" novalidate>
+      <label class="f" for="sid">Student ID</label>
+      <input id="sid" inputmode="numeric" autocomplete="username" placeholder="e.g. 100001">
+      <label class="f" for="pin">PIN</label>
+      <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="4 digits">
+      <div class="row"><button class="btn main" type="submit" style="width:100%;min-height:56px">Log in</button></div>
+      <p class="status" id="login-st" role="status"></p>
+    </form>
+    <p class="note"><b>Demo only: fake students and fake schedule.</b><br>
+      Arta Berisha: ID <b>100001</b> · Blerim Hoxha: <b>100002</b> · Drita Selmani: <b>100003</b>. PIN for all: <b>1234</b>.</p>
+  </main>
+</div>
 
-  <div class="out" aria-live="polite">
-    <p class="lbl">Heard</p><p class="heard" id="heard">…</p>
-    <p class="lbl" style="margin-top:10px">Command</p><p class="cmd" id="cmd">–</p>
-    <p class="why" id="why"></p>
-    <p class="reply" id="reply"></p>
-  </div>
-  <p class="status" id="st" role="status"></p>
+<!-- ============ APP ============ -->
+<div id="app-screen" hidden>
+  <div class="top"><header class="band">
+    <div class="toprow">
+      <div><h1 id="hello">VoiceCheck</h1><p id="who"></p></div>
+      <button class="btn" id="logout">Log out</button>
+    </div>
+  </header></div>
 
-  <label for="voice" class="lbl" style="display:block;margin-top:18px">Voice</label>
-  <div class="row" style="margin-top:4px;flex-wrap:nowrap"><select id="voice" style="width:100%;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font:inherit;color:inherit"></select><button class="btn" id="try">Try</button></div>
+  <main class="band">
+    <div class="clock">
+      <span><span class="lbl">Time used</span><br><b id="clock">–</b></span>
+      <button class="btn" id="demo" aria-pressed="false">Demo time: off</button>
+    </div>
 
-  <label for="typed" class="lbl" style="display:block;margin-top:18px">No microphone? Type a phrase to test it</label>
-  <div class="row" style="margin-top:4px;flex-wrap:nowrap"><input id="typed" placeholder="e.g. don't register me"><button class="btn" id="typed-b">Test</button></div>
-</main>
+    <button class="mic" id="mic" aria-label="Tap and say a command">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      <span id="mic-t">Tap and speak</span>
+      <span style="font-size:15px;font-weight:600;opacity:.85">register · repeat · cancel · help</span>
+    </button>
 
-<hr>
+    <div class="out" aria-live="polite">
+      <p class="lbl">Heard</p><p class="heard" id="heard">…</p>
+      <p class="lbl" style="margin-top:10px">Command</p><p class="cmd" id="cmd">–</p>
+      <p class="why" id="why"></p>
+      <p class="reply" id="reply"></p>
+    </div>
+    <p class="status" id="st" role="status"></p>
 
-<section class="band" aria-labelledby="log-h">
-  <h2 id="log-h">Test log</h2>
-  <p class="lbl" style="margin:0">Saved on this phone. Copy it into a spreadsheet for your slides.</p>
-  <div class="row"><button class="btn main" id="copy">Copy as CSV</button><button class="btn" id="clear">Clear</button><span id="copy-st" class="status" style="margin:0"></span></div>
-  <div class="scroll"><table id="log"><thead><tr><th>Time</th><th>Input</th><th>Heard</th><th>Command</th><th>How</th></tr></thead><tbody></tbody></table></div>
-  <p class="empty" id="empty">No tests yet.</p>
-  <textarea id="csvbox" aria-label="CSV text" style="display:none;width:100%;min-height:90px;margin-top:10px" readonly></textarea>
-</section>
+    <label for="typed" class="lbl" style="display:block;margin-top:14px">No microphone? Type a phrase</label>
+    <div class="row" style="margin-top:4px;flex-wrap:nowrap"><input id="typed" placeholder="e.g. register me"><button class="btn" id="typed-b">Test</button></div>
+  </main>
 
+  <hr>
+  <section class="band" aria-labelledby="today-h">
+    <h2 id="today-h">Today</h2>
+    <p class="lbl" id="today-date" style="margin:0"></p>
+    <ul class="classes" id="today"></ul>
+    <p class="empty" id="today-empty" hidden>No classes today.</p>
+  </section>
+
+  <hr>
+  <section class="band" aria-labelledby="att-h">
+    <h2 id="att-h">My attendance</h2>
+    <p class="lbl" style="margin:0">Since the semester started. Past weeks are fake demo data.</p>
+    <div class="bars" id="bars"></div>
+    <details style="margin-top:14px">
+      <summary>Last 15 classes</summary>
+      <div class="scroll"><table><thead><tr><th>Date</th><th>Class</th><th>Status</th></tr></thead><tbody id="hist"></tbody></table></div>
+    </details>
+  </section>
+
+  <hr>
+  <section class="band" aria-labelledby="set-h">
+    <h2 id="set-h">Settings and test log</h2>
+    <label for="voice" class="f">Voice</label>
+    <div class="row" style="margin-top:0;flex-wrap:nowrap"><select id="voice"></select><button class="btn" id="try">Try</button></div>
+    <div class="row"><button class="btn" id="reset">Reset my check-ins</button><span id="reset-st" class="status" style="margin:0"></span></div>
+
+    <h2 style="font-size:24px;margin-top:22px">Test log</h2>
+    <div class="row"><button class="btn main" id="copy">Copy as CSV</button><button class="btn" id="clear">Clear</button><span id="copy-st" class="status" style="margin:0"></span></div>
+    <div class="scroll"><table id="log"><thead><tr><th>Time</th><th>Input</th><th>Heard</th><th>Command</th><th>How</th></tr></thead><tbody></tbody></table></div>
+    <p class="empty" id="empty">No tests yet.</p>
+    <textarea id="csvbox" aria-label="CSV text" style="display:none;width:100%;min-height:90px;margin-top:10px" readonly></textarea>
+  </section>
+</div>
+
+<script src="data.js"></script>
 <script src="keywords.js"></script>
+<script src="attendance.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const A=VCAttendance;
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const synth=window.speechSynthesis;
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
+const store={get:(k,d)=>{try{return localStorage.getItem(k)??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 
-// What the app says back for each command
-const REPLIES={
-  Register:"Okay. Let's check you in. Point your camera at the attendance code on the board.",
-  Cancel:"Cancelled. Nothing was saved.",
-  Help:"You can say: register, to check in. Repeat, to hear the last message again. Cancel, to stop. Or help.",
-  Unknown:"Sorry, that was not clear. Please say just one command: register, repeat, cancel, or help.",
-  None:"I did not hear a command. Say register, repeat, cancel, or help."
-};
-let lastMessage="Welcome to VoiceCheck. "+REPLIES.Help;
-let rec=null,listening=false;
-let log=[];try{log=JSON.parse(localStorage.getItem("vc-cmd-log")||"[]")}catch(e){log=[]}
-const save=()=>{try{localStorage.setItem("vc-cmd-log",JSON.stringify(log))}catch(e){}};
+let user=null, lastMessage="", rec=null, listening=false;
+let demo=null;   // {at: fake start time, since: real time when demo was turned on}
+const now=()=>demo?new Date(demo.at.getTime()+(Date.now()-demo.since)):new Date();
 
-// Voices: better ones first (Premium/Enhanced on iPhone, Google/Natural on Android)
+// ---------- speech output ----------
 let voices=[];
 const quality=v=>/premium/i.test(v.name)?3:/enhanced|natural|neural/i.test(v.name)?2:/google/i.test(v.name)?1:0;
 function loadVoices(){
   if(!synth)return;
   voices=synth.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>quality(b)-quality(a));
-  let saved="";try{saved=localStorage.getItem("vc-voice")||""}catch(e){}
-  const sel=$("voice");
-  sel.innerHTML=voices.length?voices.map(v=>`<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join(""):"<option value=''>Phone default voice</option>";
-  if(saved&&voices.some(v=>v.name===saved))sel.value=saved;
+  const saved=store.get("vc-voice","");
+  $("voice").innerHTML=voices.length?voices.map(v=>`<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join(""):"<option value=''>Phone default voice</option>";
+  if(saved&&voices.some(v=>v.name===saved))$("voice").value=saved;
 }
 function speak(text){
   if(!synth)return;
@@ -123,22 +189,62 @@ function speak(text){
   const v=voices.find(x=>x.name===$("voice").value);if(v){u.voice=v;u.lang=v.lang}
   synth.speak(u);
 }
-function status(t,err){const s=$("st");s.textContent=t;s.className="status"+(err?" err":"")}
+function say(text){lastMessage=text;speak(text)}
 
+// ---------- login ----------
+function showApp(){
+  $("login-screen").hidden=!!user;$("app-screen").hidden=!user;
+  if(!user)return;
+  const first=user.name.split(" ")[0];
+  $("hello").textContent="Hi, "+first;
+  $("who").textContent=`${user.program} · ${user.campus} campus · ID ${user.id}`;
+  render();
+}
+function welcome(){
+  const t=now(),cur=A.currentClass(user.id,t),list=A.todaySessions(user.id,t);
+  let msg=`Welcome, ${user.name.split(" ")[0]}. `;
+  msg+=list.length?`Today you have ${list.length} ${list.length===1?"class":"classes"}. `:"You have no classes today. ";
+  msg+=cur?`${cur.name} is open for check-in now. Say register to check in.`:A.describeNext(A.nextClass(user.id,t));
+  return msg;
+}
+$("login-form").onsubmit=e=>{
+  e.preventDefault();
+  const s=A.login($("sid").value,$("pin").value);
+  if(!s){$("login-st").textContent="Wrong student ID or PIN.";$("login-st").className="status err";speak("Wrong student ID or PIN.");return}
+  user=s;store.set("vc-user",s.id);$("pin").value="";$("login-st").textContent="";
+  showApp();say(welcome());
+};
+$("logout").onclick=()=>{user=null;store.del("vc-user");demo=null;setDemoBtn();showApp();speak("You are logged out.")};
+
+// ---------- demo time ----------
+function setDemoBtn(){$("demo").setAttribute("aria-pressed",!!demo);$("demo").textContent=demo?"Demo time: on":"Demo time: off"}
+$("demo").onclick=()=>{
+  demo=demo?null:{at:A.demoTime(user.id,new Date()),since:Date.now()};
+  setDemoBtn();render();
+  speak(demo?"Demo time is on. It is now "+A.DAY_NAMES[now().getDay()]+", "+A.hm(now())+".":"Demo time is off. Using the real time.");
+};
+
+// ---------- commands ----------
+const HELP="You can say: register, to check in to your class. Repeat, to hear the last message again. Cancel, to undo your check-in. Or help.";
 function handle(text,input){
   const r=VCKeywords.spotKeywords(text);
   const command=r.command||"None";
+  const t=now();
   let reply;
-  if(command==="Repeat")reply=lastMessage;               // say the last message again
-  else{reply=REPLIES[command];lastMessage=reply}
+  if(command==="Register")reply=A.checkIn(user.id,t).message;
+  else if(command==="Cancel")reply=A.cancelLast(user.id,t).message;
+  else if(command==="Help")reply=HELP+" "+A.describeNext(A.nextClass(user.id,t));
+  else if(command==="Repeat")reply=lastMessage||HELP;
+  else if(command==="Unknown")reply="Sorry, that was not clear. Please say just one command: register, repeat, cancel, or help.";
+  else reply="I did not hear a command. Say register, repeat, cancel, or help.";
   $("heard").textContent=text||"…";
   $("cmd").textContent=command==="None"?"No command":command;
   $("cmd").className="cmd "+command;
   $("why").textContent=r.why;
   $("reply").textContent="Says: "+reply;
-  speak(reply);
-  log.unshift({time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),input,heard:text,command,why:r.why});
-  save();renderLog();
+  if(command==="Repeat")speak(reply);else say(reply);
+  addLog({input,heard:text,command,why:r.why,answer:reply});
+  render();
 }
 
 const ERR={
@@ -148,11 +254,10 @@ const ERR={
   "network":"Network error. Speech recognition needs internet.",
   "audio-capture":"No microphone found."
 };
-
+function status(t,err){const s=$("st");s.textContent=t;s.className="status"+(err?" err":"")}
 function listen(){
   if(listening&&rec){rec.stop();return}
-  // unlock speech output on iPhone: it must start inside a tap
-  if(synth){const u=new SpeechSynthesisUtterance(" ");u.volume=0;synth.speak(u)}
+  if(synth){synth.cancel();const u=new SpeechSynthesisUtterance(" ");u.volume=0;synth.speak(u)}   // unlock speech on iPhone
   if(!SR){status("Speech recognition is not available in this browser. Use Safari on iPhone or Chrome on Android, or type below.",true);return}
   rec=new SR();rec.lang="en-US";rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
   let text="",err=null;
@@ -162,34 +267,65 @@ function listen(){
   rec.onend=()=>{
     listening=false;$("mic").classList.remove("on");$("mic-t").textContent="Tap and speak";
     if(text)handle(text.trim(),"voice");
-    else if(!err){status("Nothing heard. Try again.",true);speak(REPLIES.None)}
+    else if(!err){status("Nothing heard. Try again.",true);speak("I did not hear anything. Tap and try again.")}
   };
   try{rec.start()}catch(e){status("Could not start: "+e.message,true)}
 }
 
+// ---------- screens ----------
+function render(){
+  if(!user)return;
+  const t=now();
+  $("clock").textContent=A.DAY_NAMES[t.getDay()]+" "+A.ymd(t)+", "+A.hm(t)+(demo?" (demo)":"");
+  $("today-date").textContent=A.DAY_NAMES[t.getDay()]+", "+A.ymd(t);
+  // today
+  const list=A.todaySessions(user.id,t),cur=A.currentClass(user.id,t);
+  const done=Object.fromEntries(A.history(user.id,t).filter(r=>r.date===A.ymd(t)).map(r=>[r.course+r.start,r]));
+  const m=t.getHours()*60+t.getMinutes();
+  $("today-empty").hidden=list.length>0;
+  $("today").innerHTML=list.map(s=>{
+    const h=done[s.course+s.start];
+    const st=h?h.status:(cur&&cur.course===s.course&&cur.start===s.start)?"Open":(A.toMin(s.start)>m?"Upcoming":"Absent");
+    const label=st==="Present"?"Checked in "+(h.time||""):st==="Open"?"Open now":st;
+    return `<li><span class="t">${esc(s.start)}</span><span class="n">${esc(s.name)}</span><span class="tag ${st}">${esc(label)}</span><span class="r">${esc(s.type)} · ${esc(s.room)} · ${esc(s.professor)}</span></li>`;
+  }).join("");
+  // summary bars
+  $("bars").innerHTML=A.summary(user.id,t).map(p=>`<div class="bar${p.percent<75?" low":""}"><div class="lab"><span>${esc(p.name)}</span><b>${p.percent}% · ${p.present}/${p.total}</b></div><div class="track"><div class="fill" style="width:${p.percent}%"></div></div></div>`).join("");
+  $("hist").innerHTML=A.history(user.id,t).slice(0,15).map(r=>`<tr><td>${esc(r.dayName.slice(0,3))} ${esc(r.date)}</td><td>${esc(r.name)}<br><span class="lbl">${esc(r.start)} · ${esc(r.type)}</span></td><td><span class="tag ${r.status}">${esc(r.status)}${r.time?" "+esc(r.time):""}</span></td></tr>`).join("");
+}
+
+// ---------- test log ----------
+let log=[];try{log=JSON.parse(store.get("vc-cmd-log","[]"))}catch(e){log=[]}
+function addLog(r){r.time=A.hm(new Date());r.user=user.id;log.unshift(r);store.set("vc-cmd-log",JSON.stringify(log));renderLog()}
 function renderLog(){
   $("empty").style.display=log.length?"none":"block";
   $("log").tBodies[0].innerHTML=log.map(r=>`<tr><td>${esc(r.time)}</td><td>${esc(r.input)}</td><td>${esc(r.heard)}</td><td>${esc(r.command)}</td><td>${esc(r.why)}</td></tr>`).join("");
 }
 function csv(){
   const q=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
-  return ["time,input,heard,command,how"].concat(log.slice().reverse().map(r=>[r.time,r.input,r.heard,r.command,r.why].map(q).join(","))).join("\n");
+  return ["time,student,input,heard,command,how,answer"].concat(log.slice().reverse().map(r=>[r.time,r.user,r.input,r.heard,r.command,r.why,r.answer].map(q).join(","))).join("\n");
 }
 
+// ---------- buttons ----------
 $("mic").onclick=listen;
 $("typed-b").onclick=()=>{const t=$("typed").value.trim();if(t)handle(t,"typed")};
 $("typed").onkeydown=e=>{if(e.key==="Enter")$("typed-b").click()};
+$("voice").onchange=()=>store.set("vc-voice",$("voice").value);
+$("try").onclick=()=>speak("Hello. This is VoiceCheck. Say register, repeat, cancel, or help.");
+$("reset").onclick=()=>{A.resetReal(user.id);render();$("reset-st").textContent="Your check-ins were removed."};
 $("copy").onclick=async()=>{
   const text=csv();
   try{await navigator.clipboard.writeText(text);$("copy-st").textContent="Copied."}
   catch(e){const b=$("csvbox");b.style.display="block";b.value=text;b.select();$("copy-st").textContent="Select all and copy the text below."}
 };
-$("clear").onclick=()=>{if($("clear").dataset.sure){log=[];save();renderLog();$("clear").textContent="Clear";delete $("clear").dataset.sure}else{$("clear").dataset.sure="1";$("clear").textContent="Tap again to clear"}};
-$("voice").onchange=()=>{try{localStorage.setItem("vc-voice",$("voice").value)}catch(e){}};
-$("try").onclick=()=>speak("Hello. This is VoiceCheck. Say register, repeat, cancel, or help.");
+$("clear").onclick=()=>{if($("clear").dataset.sure){log=[];store.set("vc-cmd-log","[]");renderLog();$("clear").textContent="Clear";delete $("clear").dataset.sure}else{$("clear").dataset.sure="1";$("clear").textContent="Tap again to clear"}};
+
 if(synth){synth.onvoiceschanged=loadVoices;setTimeout(loadVoices,300)}
-loadVoices();
-renderLog();
+loadVoices();renderLog();
+const savedId=store.get("vc-user","");
+user=A.login(savedId,(VC_DATA.students.find(s=>s.id===savedId)||{}).pin||"")||null;   // stay logged in on this phone
+showApp();
+setInterval(render,30000);
 }
 </script>
 </body>
